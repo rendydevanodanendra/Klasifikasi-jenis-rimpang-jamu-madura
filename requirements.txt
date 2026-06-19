@@ -1,0 +1,17 @@
+# ============================================================
+# requirements.txt — Streamlit Community Cloud
+# Python 3.10 (default di Streamlit Cloud per 2024-2025)
+# ============================================================
+
+# Web framework
+streamlit>=1.35.0,<2.0.0
+
+# Deep learning — TF 2.15.x adalah versi stabil terakhir
+# yang didukung Streamlit Cloud tanpa perlu workaround
+tensorflow-cpu==2.15.1
+
+# Image processing
+Pillow>=10.0.0,<11.0.0
+
+# Array math (sudah jadi dependency TF, tapi eksplisit lebih aman)
+numpy>=1.23.5,<2.0.0
