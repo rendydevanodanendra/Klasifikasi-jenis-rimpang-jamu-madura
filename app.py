@@ -16,34 +16,25 @@ st.set_page_config(
 # ============================================================
 # LOAD MODEL & KELAS — hanya sekali, di-cache ke session
 # ============================================================
+
 @st.cache_resource
 def load_model_and_classes():
-    """
-    Muat model .keras dan daftar kelas.
-    Cache supaya tidak reload setiap ada interaksi.
-    """
-    import tensorflow as tf  # import di dalam fungsi agar startup lebih cepat
+    import tensorflow as tf
 
-    # Path model relatif terhadap file app.py
-    MODEL_PATH  = os.path.join(os.path.dirname(__file__), "rimpang_model.keras")
+    # SavedModel disimpan sebagai folder bernama rimpang_savedmodel
+    MODEL_PATH   = os.path.join(os.path.dirname(__file__), "rimpang_savedmodel")
     CLASSES_PATH = os.path.join(os.path.dirname(__file__), "classes.json")
 
     if not os.path.exists(MODEL_PATH):
-        st.error(
-            "❌ File model **rimpang_model.keras** tidak ditemukan!\n\n"
-            "Pastikan kamu sudah meng-upload file model ke repository GitHub "
-            "dan path-nya sudah benar."
-        )
+        st.error("❌ Folder **rimpang_savedmodel** tidak ditemukan di repository!")
         st.stop()
 
     if not os.path.exists(CLASSES_PATH):
-        st.error(
-            "❌ File **classes.json** tidak ditemukan!\n\n"
-            "Pastikan file classes.json ada di repository GitHub bersama app.py."
-        )
+        st.error("❌ File **classes.json** tidak ditemukan di repository!")
         st.stop()
 
-    model = tf.keras.models.load_model(MODEL_PATH)
+    # tf.saved_model.load untuk SavedModel format
+    model = tf.saved_model.load(MODEL_PATH)
 
     with open(CLASSES_PATH, "r") as f:
         class_names = json.load(f)
@@ -65,8 +56,15 @@ def preprocess_image(image: Image.Image) -> np.ndarray:
 
 
 def predict(model, img_array: np.ndarray, class_names: list):
-    """Jalankan prediksi dan kembalikan label + confidence semua kelas."""
-    probs = model.predict(img_array, verbose=0)[0]  # shape: (NUM_CLASSES,)
+    import tensorflow as tf
+    # SavedModel pakai serving_default signature
+    infer = model.signatures["serving_default"]
+    input_key  = list(infer.structured_input_signature[1].keys())[0]
+    output_key = list(infer.structured_outputs.keys())[0]
+    
+    tensor_input = tf.constant(img_array, dtype=tf.float32)
+    result = infer(**{input_key: tensor_input})
+    probs  = result[output_key].numpy()[0]
     top_idx = int(np.argmax(probs))
     return top_idx, probs
 
